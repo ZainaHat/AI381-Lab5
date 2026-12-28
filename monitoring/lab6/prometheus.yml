@@ -1,0 +1,11 @@
+global:
+  scrape_interval: 5s
+scrape_configs:
+  - job_name: churn-api
+    static_configs:
+      - targets: ["host.docker.internal:8000"]
+        labels: {service: churn-api}
+  - job_name: rag-agent
+    static_configs:
+      - targets: ["host.docker.internal:8002"]
+        labels: {service: rag-agent}

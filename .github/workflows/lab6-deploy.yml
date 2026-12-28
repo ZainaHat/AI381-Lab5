@@ -1,0 +1,59 @@
+name: Lab6 deploy vLLM CPU
+on:
+  workflow_dispatch:
+    inputs:
+      publish_only:
+        description: Build and publish only (first run, then make GHCR package public)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
+    env:
+      RG: ${{ vars.AZURE_RESOURCE_GROUP }}
+      ACA_ENV: ${{ vars.AZURE_CONTAINERAPP_ENV }}
+      APP: ${{ vars.AZURE_LLM_APP }}
+      LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Build and publish CPU container
+        run: |
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}-llm:${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}-llm:${GITHUB_SHA::7}"
+          docker build -f llm/Dockerfile -t "$IMAGE" llm
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$IMAGE"
+      - if: ${{ !inputs.publish_only }}
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Deploy with scale-to-zero
+        if: ${{ !inputs.publish_only }}
+        run: |
+          test -n "$RG" && test -n "$ACA_ENV" && test -n "$APP" && test -n "$LLM_API_KEY"
+          az extension add --name containerapp --upgrade
+          # Image package must be public (see quickstart); endpoint is authenticated with a secret.
+          if az containerapp show -g "$RG" -n "$APP" >/dev/null 2>&1; then
+            az containerapp secret set -g "$RG" -n "$APP" --secrets "llm-key=$LLM_API_KEY"
+            az containerapp update -g "$RG" -n "$APP" --image "$IMAGE" --cpu 2 --memory 4Gi \
+              --min-replicas 0 --max-replicas 1 --set-env-vars VLLM_API_KEY=secretref:llm-key
+          else
+            az containerapp create -g "$RG" -n "$APP" --environment "$ACA_ENV" --image "$IMAGE" \
+              --ingress external --target-port 8000 --cpu 2 --memory 4Gi \
+              --min-replicas 0 --max-replicas 1 --secrets "llm-key=$LLM_API_KEY" \
+              --env-vars VLLM_API_KEY=secretref:llm-key
+          fi
+          FQDN=$(az containerapp show -g "$RG" -n "$APP" --query properties.configuration.ingress.fqdn -o tsv)
+          echo "### Endpoint: https://$FQDN/v1" >> "$GITHUB_STEP_SUMMARY"
+          curl --fail-with-body --max-time 180 --retry 5 --retry-all-errors --retry-delay 15 \
+            -H "Authorization: Bearer $LLM_API_KEY" "https://$FQDN/v1/models"

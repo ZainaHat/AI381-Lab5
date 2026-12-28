@@ -1,0 +1,5 @@
+Operational guidance for AI381: the LLM is Qwen/Qwen3-0.6B served by vLLM on CPU.
+MLflow tracks the agent's trace spans. Prometheus collects metrics. Grafana displays dashboards.
+The health endpoint for the classic model is /health. The monitoring endpoint is /metrics.
+Azure Container Apps runs the LLM container with 2 vCPUs and 4 GiB memory.
+The cloud minimum replica count is 0 (scale to zero). Benchmark concurrency levels are 1 and 4.

@@ -1,0 +1,46 @@
+[
+  {
+    "concurrency": 1,
+    "avg_ttft_ms": 2125.08,
+    "avg_tokens_per_second": 40.99,
+    "requests": [
+      {
+        "ttft_ms": 2125.08,
+        "tokens_per_second": 40.99,
+        "output_tokens": 81,
+        "latency_s": 4.103
+      }
+    ]
+  },
+  {
+    "concurrency": 4,
+    "avg_ttft_ms": 4619.33,
+    "avg_tokens_per_second": 44.67,
+    "requests": [
+      {
+        "ttft_ms": 5488.75,
+        "tokens_per_second": 46.53,
+        "output_tokens": 74,
+        "latency_s": 7.082
+      },
+      {
+        "ttft_ms": 3776.15,
+        "tokens_per_second": 45.9,
+        "output_tokens": 77,
+        "latency_s": 5.457
+      },
+      {
+        "ttft_ms": 7109.07,
+        "tokens_per_second": 41.48,
+        "output_tokens": 65,
+        "latency_s": 8.679
+      },
+      {
+        "ttft_ms": 2103.34,
+        "tokens_per_second": 44.76,
+        "output_tokens": 73,
+        "latency_s": 3.741
+      }
+    ]
+  }
+]

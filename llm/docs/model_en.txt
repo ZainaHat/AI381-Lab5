@@ -1,0 +1,6 @@
+Churn prediction estimates whether a customer will leave a subscription service.
+The classic model is Logistic Regression. The training dataset is churn_v1.csv.
+The quality gate requires minimum ROC AUC 0.70. The test split is 20%.
+The prediction API endpoint is /predict. Its output field is churn_probability.
+The supported contract options are month-to-month, one-year and two-year.
+The five input fields are tenure_months, monthly_charges, contract, internet_service and support_calls.
